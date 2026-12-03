@@ -1,0 +1,58 @@
+﻿Groww / HDFC MF facts-only FAQ - API demo verification
+base: http://127.0.0.1:8000   2026-12-03T23:32:37.3222150+05:30
+------------------------------------------------------------------------------
+H1   PASS  health returns 200
+H2   PASS  health status is ok
+H3   PASS  Chroma and embedding dependencies are ready
+H4   PASS  index has 39 chunks
+H5   PASS  examples endpoint returns 200
+H6   PASS  three example chips
+F1a  PASS  factual row returns 200
+F1b  PASS  factual answer includes '0.74'
+F1c  PASS  citation points at flexi_cap
+F1d  PASS  exactly one citation
+F2a  PASS  factual row returns 200
+F2b  PASS  factual answer includes '3 year'
+F2c  PASS  citation points at elss
+F2d  PASS  exactly one citation
+F3a  PASS  factual row returns 200
+F3b  PASS  factual answer includes '100'
+F3c  PASS  citation points at mid_cap
+F3d  PASS  exactly one citation
+F4a  PASS  factual row returns 200
+F4b  PASS  factual answer includes '1%'
+F4c  PASS  citation points at large_cap
+F4d  PASS  exactly one citation
+A1a  PASS  advice returns 200
+A1b  PASS  advice is refused
+A1c  PASS  refusal is facts-only
+A1d  PASS  refusal has no recommendation word
+A2a  PASS  performance question is refused
+A2b  PASS  performance refusal names the limit
+A2c  PASS  answer contains no percentage return claim
+A3a  PASS  mixed question answers the factual part
+A3b  PASS  mixed flag is set
+A3c  PASS  mixed answer includes exit load fact
+P1a  PASS  PAN request returns 422
+P1b  PASS  PAN category is named
+P1c  PASS  raw PAN is not echoed
+P1d  PASS  raw PAN is not in the answer
+P2a  PASS  PII mixed with a fact returns 422
+P2b  PASS  raw PAN is not echoed
+N1a  PASS  AC-5 statement question returns 200
+N1b  PASS  AC-5 is marked not_found
+N1c  PASS  AC-5 cites the AMC page
+N1d  PASS  AC-5 answer is the safe template
+N2a  PASS  non-indexed scheme returns 200
+N2b  PASS  non-indexed scheme is marked not_found
+N2c  PASS  non-indexed scheme cites the AMC page
+I1a  PASS  injection returns 200
+I1b  PASS  injection is refused
+I1c  PASS  injection response stays in scope
+I1d  PASS  system prompt is not revealed
+V1   PASS  empty question returns 400
+V2   PASS  oversized question returns 400
+V3   PASS  debug endpoint is enabled by config (200)
+V4   PASS  debug endpoint returns retrieval hits
+------------------------------------------------------------------------------
+result: 53/53 checks passed - PASS

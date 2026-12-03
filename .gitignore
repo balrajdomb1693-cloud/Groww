@@ -1,0 +1,41 @@
+# --- Python ---
+venv/
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# --- Secrets ---
+.env
+.env.*
+!.env.example
+
+# --- Generated data (rebuildable; see implementation.md §12.3) ---
+backend/data/raw/*
+backend/data/chunks/*
+backend/data/embeddings/*
+backend/data/chroma/*
+!backend/data/**/.gitkeep
+*.npy
+
+# --- Frontend ---
+node_modules/
+.next/
+out/
+dist/
+*.tsbuildinfo
+.env.local
+
+# --- OS / editor ---
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# --- Logs ---
+*.log
+
+# --- Demo runtime state ---
+demo/evidence/servers.json

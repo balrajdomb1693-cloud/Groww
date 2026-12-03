@@ -1,0 +1,22 @@
+{
+  "built_at": "2026-12-02T18:07:33Z",
+  "model": "sentence-transformers/all-MiniLM-L6-v2",
+  "revision": "main",
+  "collection": "hdfc_mf_faq",
+  "embedding_dim": 384,
+  "chunk_count": 39,
+  "urls": [
+    "https://groww.in/mutual-funds/amc/hdfc-mutual-funds",
+    "https://groww.in/mutual-funds/hdfc-large-cap-fund-direct-growth",
+    "https://groww.in/mutual-funds/hdfc-equity-fund-direct-growth",
+    "https://groww.in/mutual-funds/hdfc-elss-tax-saver-fund-direct-plan-growth",
+    "https://groww.in/mutual-funds/hdfc-mid-cap-fund-direct-growth"
+  ],
+  "last_updated": {
+    "https://groww.in/mutual-funds/amc/hdfc-mutual-funds": "2026-12-01",
+    "https://groww.in/mutual-funds/hdfc-large-cap-fund-direct-growth": "2026-12-01",
+    "https://groww.in/mutual-funds/hdfc-equity-fund-direct-growth": "2026-12-01",
+    "https://groww.in/mutual-funds/hdfc-elss-tax-saver-fund-direct-plan-growth": "2026-12-01",
+    "https://groww.in/mutual-funds/hdfc-mid-cap-fund-direct-growth": "2026-12-01"
+  }
+}
