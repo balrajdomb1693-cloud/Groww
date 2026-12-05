@@ -30,6 +30,11 @@ demo/
   README.md          # five-minute demo script
   screenshots/       # contact sheet (empty, answered, refused, mobile)
   evidence/          # logs, servers.json, api-demo.txt
+Dockerfile           # single image: Next standalone UI + FastAPI + baked index
+deploy/
+  hf/deploy.ps1      # create/update a Hugging Face Docker Space and set secrets
+  hf/wait.ps1        # wait for the Space build, then verify /api/health
+  README.md          # hosting notes and limits
 ```
 
 ## Prerequisites
@@ -88,6 +93,27 @@ The launcher writes `demo/evidence/` logs, `verify-demo.ps1` writes
 `demo/evidence/api-demo.txt`, and `make-contact-sheet.ps1` builds
 `demo/screenshots/demo-states.png`. The full walkthrough is in
 [`demo/README.md`](demo/README.md).
+
+## Permanent public URL
+
+The launcher and any tunnel only live while this PC is on. To keep the app
+online after shutdown, deploy the same build to a free Hugging Face Docker
+Space (16 GB RAM, one container for UI + API):
+
+```powershell
+# once: free account at https://huggingface.co/join
+# then: write token at https://huggingface.co/settings/tokens
+.\backend\venv\Scripts\huggingface-cli.exe login
+
+.\deploy\hf\deploy.ps1     # creates the Space, uploads, sets secrets
+.\deploy\hf\wait.ps1       # waits for the build, prints the live URL
+```
+
+`deploy.ps1` reads `GROQ_API_KEY` and `GROQ_MODEL` from `backend\.env`, so no
+secret has to be pasted twice. The image bakes in the five snapshotted Groww
+pages and the MiniLM/Chroma index; see [`deploy/README.md`](deploy/README.md)
+for details and limits (free Spaces sleep after inactivity and wake on the next
+request).
 
 ## Answer stage
 
