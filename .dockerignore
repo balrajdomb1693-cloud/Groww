@@ -14,9 +14,10 @@
 **/.next
 **/screenshots
 **/verification
-backend/data/*
-!backend/data/raw
-!backend/data/raw/**
+backend/data/chroma
+backend/data/chunks
+backend/data/embeddings
+backend/data/index_meta.json
 demo/evidence
 *.log
 README.md

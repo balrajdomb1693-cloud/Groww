@@ -30,7 +30,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PORT=7860
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
-        ca-certificates libgomp1 \
+        ca-certificates libgomp1 libstdc++6 libatomic1 \
     && rm -rf /var/lib/apt/lists/*
 
 # Node is only needed to run the prebuilt Next standalone server.
