@@ -21,6 +21,7 @@ param(
     [string]$Space = "groww-mf-faq",
     [string]$GroqKey = "",
     [string]$GroqModel = "",
+    [switch]$DryRun,
     [string]$RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot "..\..")).Path
 )
 
@@ -31,7 +32,7 @@ if (-not (Test-Path $python)) {
     throw "Python venv not found at $python. Run the backend setup first."
 }
 
-if ([string]::IsNullOrWhiteSpace($Token)) {
+if (-not $DryRun -and [string]::IsNullOrWhiteSpace($Token)) {
     Write-Host "No -Token given; using the token saved by huggingface-cli login ..."
     $Token = (& $python -c "from huggingface_hub import get_token; print(get_token() or '')" 2>$null)
     $Token = ($Token | Out-String).Trim()
@@ -65,32 +66,39 @@ if ([string]::IsNullOrWhiteSpace($GroqKey)) {
 }
 
 $apiBase = "https://huggingface.co/api"
-$headers = @{ Authorization = "Bearer $Token" }
 
-Write-Host "Checking Hugging Face account ..."
-$me = Invoke-RestMethod "$apiBase/whoami-v2" -Headers $headers -TimeoutSec 30
-$user = $me.name
-if ([string]::IsNullOrWhiteSpace($user)) {
-    throw "Could not resolve the Hugging Face username for this token."
+if ($DryRun) {
+    $user = "dryrun"
+    Write-Host "Dry run: skipping token check, Space creation, and upload."
+} else {
+    $headers = @{ Authorization = "Bearer $Token" }
+
+    Write-Host "Checking Hugging Face account ..."
+    $me = Invoke-RestMethod "$apiBase/whoami-v2" -Headers $headers -TimeoutSec 30
+    $user = $me.name
+    if ([string]::IsNullOrWhiteSpace($user)) {
+        throw "Could not resolve the Hugging Face username for this token."
+    }
+
+    Write-Host "Creating Space if needed ..."
+    $createBody = @{
+        type    = "space"
+        name    = $Space
+        sdk     = "docker"
+        private = $false
+    } | ConvertTo-Json
+    try {
+        Invoke-RestMethod "$apiBase/repos/create" -Method Post -Headers $headers `
+            -ContentType "application/json" -Body $createBody -TimeoutSec 30 | Out-Null
+        Write-Host "created: $repoId"
+    } catch {
+        Write-Host "already exists or create skipped: $($_.Exception.Message)"
+    }
 }
+
 $repoId = "$user/$Space"
 Write-Host "account: $user"
 Write-Host "space:   $repoId"
-
-Write-Host "Creating Space if needed ..."
-$createBody = @{
-    type    = "space"
-    name    = $Space
-    sdk     = "docker"
-    private = $false
-} | ConvertTo-Json
-try {
-    Invoke-RestMethod "$apiBase/repos/create" -Method Post -Headers $headers `
-        -ContentType "application/json" -Body $createBody -TimeoutSec 30 | Out-Null
-    Write-Host "created: $repoId"
-} catch {
-    Write-Host "already exists or create skipped: $($_.Exception.Message)"
-}
 
 $staging = Join-Path $env:TEMP "groww-hf-space"
 if (Test-Path $staging) { Remove-Item $staging -Recurse -Force }
@@ -128,17 +136,22 @@ if ($rawCount -ne 5) {
 }
 Write-Host "snapshot: 5 cached pages"
 
-$env:HF_TOKEN = $Token
-$env:HF_REPO_ID = $repoId
-$env:HF_STAGING = $staging
-$env:HF_GROQ_KEY = $GroqKey
-$env:HF_GROQ_MODEL = $GroqModel
-$env:HF_RATE = "60"
-$env:HF_ADMIN = [guid]::NewGuid().ToString("N")
+if (-not $DryRun) {
+    $env:HF_TOKEN = $Token
+    $env:HF_REPO_ID = $repoId
+    $env:HF_STAGING = $staging
+    $env:HF_GROQ_KEY = $GroqKey
+    $env:HF_GROQ_MODEL = $GroqModel
+    $env:HF_RATE = "60"
+    $env:HF_ADMIN = [guid]::NewGuid().ToString("N")
 
-Write-Host "Uploading and configuring secrets ..."
-& $python (Join-Path $PSScriptRoot "upload.py")
-if ($LASTEXITCODE -ne 0) { throw "Upload failed (exit $LASTEXITCODE)." }
+    Write-Host "Uploading and configuring secrets ..."
+    & $python (Join-Path $PSScriptRoot "upload.py")
+    if ($LASTEXITCODE -ne 0) { throw "Upload failed (exit $LASTEXITCODE)." }
+} else {
+    Write-Host "Dry run complete. Staged at: $staging"
+    exit 0
+}
 
 $slug = $repoId.Replace("/", "-").Replace("_", "-").ToLower()
 Write-Host ""
