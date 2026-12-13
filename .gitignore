@@ -1,6 +1,7 @@
 # --- Python ---
 venv/
 .venv/
+.venv*/
 __pycache__/
 *.py[cod]
 .pytest_cache/
@@ -17,6 +18,8 @@ backend/data/raw/*
 backend/data/chunks/*
 backend/data/embeddings/*
 backend/data/chroma/*
+backend/data/models/
+backend/data/slim/
 !backend/data/**/.gitkeep
 *.npy
 

@@ -11,16 +11,42 @@ from functools import lru_cache
 
 import numpy as np
 
-from config import EMBED_DIM, SETTINGS
+from config import EMBED_DIM, SETTINGS, resolve_embed_backend
 
 
 class EmbedError(RuntimeError):
     """Raised when the query embedding model cannot be loaded or used."""
 
 
+def backend() -> str:
+    """Active encoder: ``"torch"`` (sentence-transformers) or ``"onnx"``."""
+    return resolve_embed_backend()
+
+
 @lru_cache(maxsize=1)
 def get_model():
-    """Load the pinned sentence-transformer once per process."""
+    """Load the pinned MiniLM encoder once per process.
+
+    ``EMBED_BACKEND=onnx`` swaps sentence-transformers for an ONNX Runtime copy
+    of the same weights, which is what the 512 MB deployment profile uses.
+    """
+    if backend() == "onnx":
+        from rag.onnx_encoder import OnnxEncoder, OnnxEncoderError
+
+        try:
+            model = OnnxEncoder(
+                SETTINGS.onnx_model_path, SETTINGS.onnx_tokenizer_path
+            )
+        except OnnxEncoderError as exc:
+            raise EmbedError(str(exc)) from exc
+
+        dimension = model.get_sentence_embedding_dimension()
+        if dimension != EMBED_DIM:
+            raise EmbedError(
+                f"Expected a {EMBED_DIM}-dim model, ONNX graph reports {dimension}"
+            )
+        return model
+
     try:
         from sentence_transformers import SentenceTransformer
     except ImportError as exc:  # pragma: no cover

@@ -25,7 +25,6 @@ from api.schemas import (
 )
 from config import ALLOWLIST, AMC_SLUG, SETTINGS, is_allowlisted, title_for
 from ingest import indexer
-from ingest.refresh import refresh as refresh_index
 from ingest.schema import AnswerResult, Hit
 from rag import answer, guards, retriever
 
@@ -288,6 +287,18 @@ async def debug_retrieve(
 # --------------------------------------------------------------------------- #
 # Admin refresh (token-gated)
 # --------------------------------------------------------------------------- #
+def refresh_index(*args, **kwargs):
+    """Lazy wrapper around ``ingest.refresh``.
+
+    The slim runtime image (FastAPI + ONNX Runtime only) does not ship the
+    offline ingest toolchain, so the import happens on first use instead of at
+    module import time.
+    """
+    from ingest.refresh import refresh
+
+    return refresh(*args, **kwargs)
+
+
 @router.post("/admin/refresh", response_model=RefreshResponse)
 async def admin_refresh(
     request: Request,

@@ -97,23 +97,20 @@ The launcher writes `demo/evidence/` logs, `verify-demo.ps1` writes
 ## Permanent public URL
 
 The launcher and any tunnel only live while this PC is on. To keep the app
-online after shutdown, deploy the same build to a free Hugging Face Docker
-Space (16 GB RAM, one container for UI + API):
+online after shutdown, deploy the same build to a hosted container.
 
-```powershell
-# once: free account at https://huggingface.co/join
-# then: write token at https://huggingface.co/settings/tokens
-.\backend\venv\Scripts\huggingface-cli.exe login
+**Render free tier (recommended, no card):**
 
-.\deploy\hf\deploy.ps1     # creates the Space, uploads, sets secrets
-.\deploy\hf\wait.ps1       # waits for the build, prints the live URL
-```
+1. Open <https://render.com/deploy?repo=https://github.com/balrajdomb1693-cloud/Groww>
+2. Sign in with GitHub and paste `GROQ_API_KEY` from `backend\.env` when asked.
+3. Render reads `render.yaml` and builds the `Dockerfile`; the URL looks like
+   `https://groww-mf-faq.onrender.com`.
 
-`deploy.ps1` reads `GROQ_API_KEY` and `GROQ_MODEL` from `backend\.env`, so no
-secret has to be pasted twice. The image bakes in the five snapshotted Groww
-pages and the MiniLM/Chroma index; see [`deploy/README.md`](deploy/README.md)
-for details and limits (free Spaces sleep after inactivity and wake on the next
-request).
+Hugging Face Spaces used to be the free option; Docker Spaces on the free
+`cpu-basic` tier now return **402 Payment Required**, so `deploy/hf/` is only
+useful with a PRO account. See [`deploy/README.md`](deploy/README.md) for that
+path, the slim (torch-free) runtime profile, and the limits (free instances
+sleep after inactivity and wake on the next request).
 
 ## Answer stage
 

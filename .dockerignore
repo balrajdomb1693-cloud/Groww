@@ -7,6 +7,7 @@
 **/.env.*
 **/venv
 **/.venv
+**/.venv*
 **/__pycache__
 **/*.py[cod]
 **/.pytest_cache
@@ -17,6 +18,8 @@
 backend/data/chroma
 backend/data/chunks
 backend/data/embeddings
+backend/data/slim
+backend/data/models
 backend/data/index_meta.json
 demo/evidence
 *.log

@@ -1,7 +1,9 @@
 """Stage 4 — Retrieval.
 
-Queries the persistent Chroma collection, applies optional scheme filters and
-intent reranking, then drops hits below ``SETTINGS.min_score``.
+Queries the vector store (persistent Chroma collection by default, or the
+slim in-memory NumPy index when ``STORE_BACKEND=numpy``), applies optional
+scheme filters and intent reranking, then drops hits below
+``SETTINGS.min_score``.
 
 The high-level ``retrieve`` function takes a plain question and returns
 ``list[Hit]``. Lower-level helpers are exposed so the API and tests can
@@ -17,7 +19,7 @@ from __future__ import annotations
 import argparse
 from typing import Any
 
-from config import CHROMA_DIR, SCHEME_SLUGS, SETTINGS
+from config import CHROMA_DIR, SCHEME_SLUGS, SETTINGS, resolve_store_backend
 from ingest.schema import Chunk, Hit
 from rag import embedder
 from rag.guards import mentions_unknown_scheme, resolve_scheme
@@ -53,9 +55,18 @@ def detect_intent(question: str) -> str:
 # --------------------------------------------------------------------------- #
 # Retrieval primitives
 # --------------------------------------------------------------------------- #
+def store_backend() -> str:
+    """Active vector store: ``"chroma"`` or ``"numpy"``."""
+    return resolve_store_backend()
+
+
 def _get_collection(collection=None):
     if collection is not None:
         return collection
+    if store_backend() == "numpy":
+        from rag.memory_store import open_memory_collection
+
+        return open_memory_collection()
     import chromadb
     from chromadb.config import Settings as ChromaSettings
 
@@ -73,10 +84,10 @@ def _get_collection(collection=None):
 
 
 def open_collection(collection=None):
-    """Public handle for warm-up: open (or pass through) the Chroma collection.
+    """Public handle for warm-up: open (or pass through) the vector store.
 
     The API stores the returned handle in ``app.state`` so each request reuses
-    the same persistent client instead of reopening it.
+    the same client instead of reopening it.
     """
     return _get_collection(collection)
 

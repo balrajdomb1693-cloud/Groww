@@ -10,6 +10,7 @@ Import as:  from config import SETTINGS, ALLOWLIST, is_allowlisted
 
 from __future__ import annotations
 
+import importlib.util
 import os
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -29,6 +30,12 @@ CHUNKS_DIR = DATA_DIR / "chunks"
 EMBEDDINGS_DIR = DATA_DIR / "embeddings"
 CHROMA_DIR = DATA_DIR / "chroma"
 META_PATH = DATA_DIR / "index_meta.json"
+
+# Slim (torch-free) deployment profile: precomputed chunk vectors plus an
+# ONNX Runtime copy of the same MiniLM model. Used on hosts with 512 MB RAM.
+SLIM_DIR = DATA_DIR / "slim"
+SLIM_EMBEDDINGS = SLIM_DIR / "embeddings.npy"
+ONNX_MODEL_DIR = DATA_DIR / "models" / "minilm-onnx"
 
 load_dotenv(BASE_DIR / ".env")
 
@@ -136,6 +143,26 @@ class Settings:
         default_factory=lambda: _env_float("RETRIEVAL_MIN_SCORE", 0.30)
     )
 
+    # Backends: "auto" uses torch + Chroma when installed and falls back to the
+    # slim ONNX + numpy profile (see deploy/README.md).
+    embed_backend: str = field(
+        default_factory=lambda: _env_str("EMBED_BACKEND", "auto").lower()
+    )
+    store_backend: str = field(
+        default_factory=lambda: _env_str("STORE_BACKEND", "auto").lower()
+    )
+    onnx_model_path: str = field(
+        default_factory=lambda: _env_str(
+            "ONNX_MODEL_PATH", str(ONNX_MODEL_DIR / "model.onnx")
+        )
+    )
+    onnx_tokenizer_path: str = field(
+        default_factory=lambda: _env_str(
+            "ONNX_TOKENIZER_PATH", str(ONNX_MODEL_DIR / "tokenizer.json")
+        )
+    )
+    slim_embeddings_path: Path = SLIM_EMBEDDINGS
+
     # Chunking
     chunk_tokens: int = field(default_factory=lambda: _env_int("CHUNK_TOKENS", 700))
     chunk_overlap: float = field(
@@ -187,6 +214,34 @@ def slug_for(url: str) -> str:
         if _normalise(candidate) == _normalise(url):
             return slug
     return ""
+
+
+def _module_installed(name: str) -> bool:
+    """True when an optional heavy dependency can be imported."""
+    try:
+        return importlib.util.find_spec(name) is not None
+    except (ImportError, ValueError):  # pragma: no cover - broken installs
+        return False
+
+
+def resolve_embed_backend() -> str:
+    """Return ``"torch"`` or ``"onnx"`` for the active environment."""
+    choice = SETTINGS.embed_backend
+    if choice == "auto":
+        return "torch" if _module_installed("sentence_transformers") else "onnx"
+    if choice not in {"torch", "onnx"}:
+        raise ValueError(f"EMBED_BACKEND must be torch|onnx|auto, got {choice!r}")
+    return choice
+
+
+def resolve_store_backend() -> str:
+    """Return ``"chroma"`` or ``"numpy"`` for the active environment."""
+    choice = SETTINGS.store_backend
+    if choice == "auto":
+        return "chroma" if _module_installed("chromadb") else "numpy"
+    if choice not in {"chroma", "numpy"}:
+        raise ValueError(f"STORE_BACKEND must be chroma|numpy|auto, got {choice!r}")
+    return choice
 
 
 def validate_allowlist() -> None:
